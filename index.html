@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AiOke — Studio Tools AI</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 0; background: #0f172a; color: #f8fafc; padding: 24px; }
+    .wrap { max-width: 720px; margin: 0 auto; }
+    .card { background: #1e293b; border-radius: 12px; padding: 20px; margin-top: 16px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-top: 12px; }
+    .tool { background: #0f172a; padding: 14px; border-radius: 8px; border: 1px solid #334155; }
+    input, button { padding: 10px 12px; border-radius: 8px; border: 0; font-size: 14px; }
+    input { width: 100%; box-sizing: border-box; margin-bottom: 10px; }
+    button { background: #22c55e; color: #052e16; font-weight: 700; cursor: pointer; }
+    .muted { color: #94a3b8; font-size: 14px; }
+    .ok { color: #4ade80; }
+    .err { color: #f87171; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>AiOke</h1>
+    <p class="muted">Multi-tool studio: edit foto, enhance produk, mockup, resize pas foto, CV, dan tipografi. Akses lifetime Rp70.000 via WA 082264480061.</p>
+
+    <div class="card">
+      <h3>Aktivasi Kode</h3>
+      <p class="muted">Format: <code>ORDER-ID:KODE</code></p>
+      <input id="kodeInput" placeholder="Contoh: OKE-12345:ABCD" />
+      <button onclick="activateCode()">Aktifkan</button>
+      <p id="payMsg" class="muted"></p>
+    </div>
+
+    <div class="card">
+      <h3>6 Tools Utama</h3>
+      <div class="grid">
+        <div class="tool"><b>Edit Foto</b><div class="muted">Penyesuaian cepat</div></div>
+        <div class="tool"><b>Enhance Produk</b><div class="muted">Katalog lebih tajam</div></div>
+        <div class="tool"><b>Mockup</b><div class="muted">Preview kemasan &amp; kaos</div></div>
+        <div class="tool"><b>Resize Pas Foto</b><div class="muted">Ukuran dokumen siap cetak</div></div>
+        <div class="tool"><b>Buat CV</b><div class="muted">Layout ringkas</div></div>
+        <div class="tool"><b>Tipografi</b><div class="muted">Kombinasi teks &amp; poster</div></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Ganti URL ini kalau Worker Cloudflare kamu sudah aktif
+    const API_VERIFY = "";
+
+    async function activateCode() {
+      const msg = document.getElementById("payMsg");
+      const raw = document.getElementById("kodeInput").value.trim();
+      const [orderId, code] = raw.split(":").map((s) => (s || "").trim());
+
+      if (!orderId || !code) {
+        msg.className = "err";
+        msg.textContent = "Format harus ORDER-ID:KODE";
+        return;
+      }
+
+      if (!API_VERIFY) {
+        msg.className = "muted";
+        msg.textContent = "Worker belum dipasang. Simpan kode manual dulu sampai endpoint aktif.";
+        return;
+      }
+
+      msg.className = "muted";
+      msg.textContent = "Memeriksa aktivasi...";
+      try {
+        const res = await fetch(API_VERIFY, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ orderId, code }),
+        });
+        const data = await res.json();
+        if (res.ok && data.ok) {
+          localStorage.setItem("aioke_pro", JSON.stringify(data));
+          msg.className = "ok";
+          msg.textContent = "Aktivasi berhasil (Lifetime).";
+        } else {
+          msg.className = "err";
+          msg.textContent = data.error || "Kode belum valid.";
+        }
+      } catch {
+        msg.className = "err";
+        msg.textContent = "Gagal menghubungi server verifikasi.";
+      }
+    }
+  </script>
+</body>
+</html>
